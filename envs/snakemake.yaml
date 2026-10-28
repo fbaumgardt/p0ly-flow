@@ -11,7 +11,12 @@ dependencies:
   - mne>=1.12
   - mne-bids>=0.16
   - mne-icalabel>=0.9
+  # US-028: bycycle 1.2.0 writes into the read-only array that
+  # Series.to_numpy() returns under pandas >= 3 (copy-on-write), so the cycle
+  # rules require pandas < 3 (see p0ly-utils/analysis/bycycle.py docstring).
+  - pandas>=2.3,<3
   - pybv>=0.7
   - pip
   - pip:
+      - bycycle==1.2.0
       - p0ly-utils @ file://../p0ly-eeg

@@ -559,6 +559,68 @@ if _CFC_ENABLED:
 else:
     _CFC_TARGETS = []
 
+# --- Bycycle Cycle Analysis Layer (US-028) ---
+#
+# Cycle-by-cycle waveform features computed on the *continuous* cleaned Raw —
+# bycycle never sees concatenated epochs; the timelock's epochs contribute
+# only their events/times/metadata for condition mapping. Mirrors the other
+# analysis layers (ADR-007): per-subject artifacts feed one cohort rule, and
+# no statistics are produced (a single-subject cohort runs every target).
+# Conditions come from `group_aggregation.condition_splits` only: there is no
+# implicit `all_trials` label, because the recording-level artifacts already
+# cover every cycle.
+_BYCYCLE_ENABLED = config["analysis"]["run_bycycle"]
+_BYCYCLE_SETTINGS = config["bycycle"] if _BYCYCLE_ENABLED else {}
+_BYCYCLE_QUERIES = _ERP_SPLITS
+
+# Per-subject artifacts (rule bycycle_subject): the full long cycle table as
+# TSV (including unassigned/conflicting rows) + recording (all cycles),
+# condition (assigned cycles only) and assignment-status summaries as CSV.
+_BYCYCLE_CYCLES_OUT = (
+    f"{_OUT_DIR}/sub-{{subject}}/sub-{{subject}}_{{timelock}}_desc-bycycles.tsv"
+)
+_BYCYCLE_RECORDING_OUT = (
+    f"{_OUT_DIR}/sub-{{subject}}/sub-{{subject}}_{{timelock}}_desc-bycycle_recording.csv"
+)
+_BYCYCLE_CONDITION_OUT = (
+    f"{_OUT_DIR}/sub-{{subject}}/sub-{{subject}}_{{timelock}}_desc-bycycle_condition.csv"
+)
+_BYCYCLE_ASSIGNMENT_OUT = (
+    f"{_OUT_DIR}/sub-{{subject}}/sub-{{subject}}_{{timelock}}_desc-bycycle_assignment.csv"
+)
+
+# Cohort-tier group layout (US-015): {cohort} directory between {timelock} and
+# the un-wildcarded artifact names (PRD §6).
+_BYCYCLE_GROUP_RECORDING_OUT = (
+    f"{_OUT_DIR}/group_analysis/{{timelock}}/{{cohort}}/desc-bycycle_recording.csv"
+)
+_BYCYCLE_GROUP_CONDITION_OUT = (
+    f"{_OUT_DIR}/group_analysis/{{timelock}}/{{cohort}}/desc-bycycle_condition.csv"
+)
+
+# `rule all` bycycle target expansion (empty when analysis.run_bycycle is
+# false). Per-subject artifacts stay intermediates for the group rule but are
+# also explicit targets — the per-cycle table is the story's headline output.
+_BYCYCLE_TARGETS = (
+    expand(
+        [
+            _BYCYCLE_CYCLES_OUT,
+            _BYCYCLE_RECORDING_OUT,
+            _BYCYCLE_CONDITION_OUT,
+            _BYCYCLE_ASSIGNMENT_OUT,
+        ],
+        subject=_MANIFEST_SUBJECTS,
+        timelock=_TIMELOCKS,
+    )
+    + expand(
+        [_BYCYCLE_GROUP_RECORDING_OUT, _BYCYCLE_GROUP_CONDITION_OUT],
+        timelock=_TIMELOCKS,
+        cohort=_COHORTS,
+    )
+    if _BYCYCLE_ENABLED
+    else []
+)
+
 # --- Variability Analysis Layer (US-029) ---
 #
 # Across-trial variability per (subject x timelock x condition): signed
@@ -741,6 +803,10 @@ rule all:
         # US-027: CFC descriptive cohort maps at any n, plus the subject-unit
         # contrast with full-map correction for cohorts with >= 2 subjects.
         _CFC_TARGETS,
+        # US-028: cycle-by-cycle waveform features on the continuous Raw when
+        # enabled in config (analysis.run_bycycle; no statistics, so a
+        # single-subject cohort runs every target).
+        _BYCYCLE_TARGETS,
         # US-029: across-trial variability maps when enabled in config
         # (analysis.run_variability; descriptive only — no inferential output).
         _VARIABILITY_TARGETS,
@@ -1590,6 +1656,98 @@ rule run_cfc:
         "logs/group/run_cfc_{timelock}_{cohort}_{contrast}.log",
     script:
         "scripts/run_cfc.py"
+
+
+# --- Bycycle Cycle Analysis Layer (US-028) ---
+# Cycle features are computed on the continuous cleaned Raw; the timelock
+# epochs supply condition windows only. All math lives in
+# p0ly_eeg.analysis.bycycle (DoD: no algorithm logic in rule scripts).
+rule bycycle_subject:
+    """Cycle-by-cycle waveform features for one (subject, timelock).
+
+    Inputs are **both** the cleaned continuous recording
+    (``sub-{subject}_desc-clean-raw.fif.gz`` — the *signal* input) and the
+    US-017 ``sub-{subject}_{timelock}_desc-epo.fif.gz`` epochs, which are read
+    without preloading and used solely for their events, times, and metadata.
+    ``p0ly_eeg.analysis.bycycle_raw`` runs bycycle's vectorized API once over
+    the full ``(n_channels, n_raw_times)`` array — never over concatenated
+    epochs — and ``assign_cycle_conditions`` maps each cycle midpoint onto the
+    retained epoch windows of this timelock, using
+    ``group_aggregation.condition_splits`` as the only condition labels
+    (cycles outside every window or in conflicting windows stay in the cycle
+    table and the recording summary; only unambiguous cycles enter the
+    condition summary).
+
+    Outputs (four files, one job):
+      - ``{timelock}_desc-bycycles.tsv`` : full long cycle table
+        (subject, channel, cycle timing, burst flag, configured features,
+        condition assignment/status columns).
+      - ``{timelock}_desc-bycycle_recording.csv`` : per (subject, channel)
+        medians/IQRs/burst rate/counts over **all** cycles.
+      - ``{timelock}_desc-bycycle_condition.csv`` : per (subject, channel,
+        condition) summaries over assigned cycles only, with explicit zero
+        rows for conditions/channels without cycles.
+      - ``{timelock}_desc-bycycle_assignment.csv`` : complete
+        subject × channel × assignment-status cycle counts.
+    """
+    conda:
+        "envs/snakemake.yaml"
+    input:
+        raw=f"{_OUT_DIR}/sub-{{subject}}/sub-{{subject}}_desc-clean-raw.fif.gz",
+        epochs=f"{_OUT_DIR}/sub-{{subject}}/sub-{{subject}}_{{timelock}}_desc-epo.fif.gz",
+    output:
+        cycles=_BYCYCLE_CYCLES_OUT,
+        recording=_BYCYCLE_RECORDING_OUT,
+        condition=_BYCYCLE_CONDITION_OUT,
+        assignment=_BYCYCLE_ASSIGNMENT_OUT,
+    params:
+        subject="{subject}",
+        timelock="{timelock}",
+        condition_queries=_BYCYCLE_QUERIES,
+        bycycle=_BYCYCLE_SETTINGS,
+    log:
+        "logs/sub-{subject}/bycycle_subject_{timelock}.log",
+    script:
+        "scripts/bycycle_subject.py"
+
+
+rule run_bycycle:
+    """Equal-subject-weight cohort cycle summaries for one timelock.
+
+    Reads only the cohort's per-subject summary CSVs (rule bycycle_subject,
+    US-015 cohort membership from ``participants.tsv``) — never the per-cycle
+    tables — and calls ``p0ly_eeg.analysis.group_cycle_summaries``
+    separately for the recording and condition scopes, so cohort medians/IQRs/
+    burst rates weight every subject equally instead of every cycle. No
+    inferential statistics: defined at n=1, mirroring the PSD/TFR layering.
+
+    Outputs (cohort-tier under ``group_analysis/{timelock}/{cohort}/``):
+      - ``desc-bycycle_recording.csv`` : cohort recording-scope summaries.
+      - ``desc-bycycle_condition.csv`` : cohort condition-scope summaries
+        (header-only when no condition splits are configured).
+    """
+    conda:
+        "envs/snakemake.yaml"
+    input:
+        subject_recordings=lambda wildcards: expand(
+            _BYCYCLE_RECORDING_OUT,
+            subject=_COHORT_SUBJECTS[wildcards.cohort],
+            timelock=wildcards.timelock,
+        ),
+        subject_conditions=lambda wildcards: expand(
+            _BYCYCLE_CONDITION_OUT,
+            subject=_COHORT_SUBJECTS[wildcards.cohort],
+            timelock=wildcards.timelock,
+        ),
+    output:
+        recording=_BYCYCLE_GROUP_RECORDING_OUT,
+        condition=_BYCYCLE_GROUP_CONDITION_OUT,
+    params:
+        features=lambda wildcards: _BYCYCLE_SETTINGS["features"],
+    log:
+        "logs/group/run_bycycle_{timelock}_{cohort}.log",
+    script:
+        "scripts/run_bycycle.py"
 
 
 # --- Variability Analysis Layer (US-029) ---
