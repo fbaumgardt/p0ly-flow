@@ -2,7 +2,7 @@
 id: EP-001
 type: epic
 title: Manifest-driven ingestion
-status: approved
+status: done
 parent: VIS-1
 depends-on: []
 priority: 1
@@ -83,3 +83,7 @@ Serves: VIS-1 goal 2, VIS-1 goal 3.
   and is that EP-003's change or this epic's? → Resolved 2026-11-10: EP-003's. This epic
   removes the subject list and nothing else; ST-002's AC-6 (cohort naming a subject with
   no manifest rows) moved to EP-003's open questions.
+
+## Progress notes
+
+- 2026-11-10 reconciled to done: all child tasks done with passing done-checks. T-001, T-002, T-006, T-008, T-009 and T-010 are `done`, each with a passing `done-check:` entry in its Progress notes (Done commands re-run 2026-11-10: snakemake dry-runs exit 0, pytest 17 passed) and clean branch-review entries. This entry is a reconciliation: statuses moved to done to match the verified tree; no artifact content changed.
