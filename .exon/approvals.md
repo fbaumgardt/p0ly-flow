@@ -57,3 +57,4 @@ Append-only. Written only by `/exon-approve` on the human's instruction. Format:
 - 2026-11-10 APPROVE T-009 — Done command re-run clean 2026-11-10.
 - 2026-11-10 APPROVE T-010 — Done command re-run clean 2026-11-10.
 - 2026-11-10 APPROVE ROAD-1 — approved
+- 2026-11-10 APPROVE CR-001 — approved
