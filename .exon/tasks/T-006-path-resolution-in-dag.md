@@ -2,7 +2,7 @@
 id: T-006
 type: task
 title: Path assembly lives in the DAG, not the library
-status: approved
+status: done
 parent: ST-006
 depends-on: []
 owns: [Snakefile, scripts/ingest_raw.py]
@@ -39,6 +39,11 @@ Path assembly lives in the DAG, not the library.
 `uv run snakemake -n --configfile configs/test.yaml`
 
 ## Progress notes
+
+- 2026-11-10 started: backfill — work pre-exists in the tree (commits listed in Context); this entry reconciles the ladder. Done command run first: it passed immediately, so there is no red-green cycle to record.
+- 2026-11-10 done-check: `uv run snakemake -n --configfile configs/test.yaml` → pass (exit 0, dry-run plans).
+- 2026-11-10 Changed: none (reconciliation only; implementation landed in the commits under Context).
+- Notes: reviewed clean in the EP-001 branch review (see Review).
 
 ## Review
 

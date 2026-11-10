@@ -2,7 +2,7 @@
 id: T-001
 type: task
 title: The DAG scaffolds, lints and resolves a locked toolchain
-status: approved
+status: done
 parent: ST-001
 depends-on: []
 owns: [Snakefile, pyproject.toml, uv.lock, configs/default.yaml, configs/test.yaml, configs/test-bootstrap.yaml, profiles/local/config.yaml, envs/snakemake.yaml]
@@ -48,6 +48,10 @@ The DAG scaffolds, lints and resolves a locked toolchain.
 `configs/test.yaml`) so AC-4 is checkable against the current tree:
 `uv run snakemake -n --configfile configs/test.yaml configs/test-bootstrap.yaml` plans
 only raw_ingestion/preprocess/inject_metadata/epoch — zero analysis-family rules.
+- 2026-11-10 started: backfill — work pre-exists in the tree (commits listed in Context); this entry reconciles the ladder. Done command run first: it passed immediately, so there is no red-green cycle to record.
+- 2026-11-10 done-check: `uv run snakemake -n --configfile configs/test.yaml` → pass (exit 0, dry-run plans).
+- 2026-11-10 Changed: configs/test-bootstrap.yaml (earlier session); no further changes.
+- Notes: reviewed clean in the EP-001 branch review (see Review).
 
 ## Review
 

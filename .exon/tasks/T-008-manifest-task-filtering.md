@@ -2,7 +2,7 @@
 id: T-008
 type: task
 title: Manifest rows can be filtered by task
-status: approved
+status: done
 parent: ST-008
 depends-on: []
 owns: [scripts/create_tsv.py, tests/test_create_tsv.py, metadata/manifest.tsv]
@@ -41,6 +41,11 @@ Manifest rows can be filtered by task.
 `uv run pytest tests/test_create_tsv.py`
 
 ## Progress notes
+
+- 2026-11-10 started: backfill — work pre-exists in the tree; this entry reconciles the ladder. Done command run first: it passed immediately, so there is no red-green cycle to record.
+- 2026-11-10 done-check: `uv run pytest tests/test_create_tsv.py` → pass (17 tests).
+- 2026-11-10 Changed: none (reconciliation only).
+- Notes: reviewed clean in the EP-001 branch review (see Review).
 
 ## Review
 

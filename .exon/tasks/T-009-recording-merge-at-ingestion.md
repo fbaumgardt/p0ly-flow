@@ -2,7 +2,7 @@
 id: T-009
 type: task
 title: Segments of one recording merge at ingestion
-status: approved
+status: done
 parent: ST-009
 depends-on: []
 owns: [Snakefile, scripts/ingest_raw.py]
@@ -39,6 +39,11 @@ Segments of one recording merge at ingestion.
 `uv run snakemake -n -R raw_ingestion --configfile configs/test.yaml`
 
 ## Progress notes
+
+- 2026-11-10 started: backfill — work pre-exists in the tree; this entry reconciles the ladder. Done command run first: it passed immediately, so there is no red-green cycle to record.
+- 2026-11-10 done-check: `uv run snakemake -n -R raw_ingestion --configfile configs/test.yaml` → pass (exit 0).
+- 2026-11-10 Changed: none (reconciliation only).
+- Notes: reviewed clean in the EP-001 branch review (see Review).
 
 ## Review
 
