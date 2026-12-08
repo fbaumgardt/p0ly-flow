@@ -229,12 +229,47 @@ cfc:
   seed: 20261020
   n_jobs: 1
 
+bycycle:
+  # US-028: cycle-by-cycle waveform features for the bycycle_subject /
+  # run_bycycle rules (read when analysis.run_bycycle is true). bycycle runs
+  # on the cleaned *continuous* Raw; epochs only supply the condition windows
+  # (group_aggregation.condition_splits), never signal. f_range is the
+  # oscillation band (Hz) validated against Nyquist; center_extrema "peak"
+  # yields trough-to-trough cycles ("trough" peak-to-peak).
+  # burst_detection_method selects bycycle's detector: "cycles" (amplitude /
+  # period / monotonicity consistency) accepts the four *_threshold keys plus
+  # min_n_cycles, "amp" accepts burst_fraction_threshold + min_n_cycles.
+  # Unknown keys or features fail loud (validated in p0ly-eeg).
+  f_range: [8.0, 12.0]
+  center_extrema: peak
+  burst_detection_method: cycles
+  burst_detection_kwargs:
+    amp_fraction_threshold: 0.3
+    amp_consistency_threshold: 0.5
+    period_consistency_threshold: 0.5
+    monotonicity_threshold: 0.8
+    min_n_cycles: 3
+  # Feature columns persisted in the per-cycle TSV and summarized per subject/
+  # cohort (median, IQR, valid count). Allowed: period, time_peak,
+  # time_trough, time_decay, time_rise, volt_peak, volt_trough, volt_decay,
+  # volt_rise, volt_amp, band_amp, time_rdsym, time_ptsym, amp_fraction,
+  # amp_consistency, period_consistency, monotonicity, burst_fraction.
+  # Selection never changes bycycle's burst detection (it always computes the
+  # full feature frame internally).
+  features:
+    - period
+    - volt_amp
+    - band_amp
+    - time_rdsym
+    - time_ptsym
+
 analysis:
   run_erp: false
   run_psd: false
   run_tfr: false
   run_connectivity: false
   run_variability: false
+  run_bycycle: false
   run_cfc: false
   run_regression: false
   run_decoding: false

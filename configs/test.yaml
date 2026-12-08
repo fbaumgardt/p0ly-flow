@@ -35,6 +35,9 @@
 #                                          end-to-end (subject nulls +
 #                                          descriptive mean + subject-unit
 #                                          contrast; small surrogate counts)
+#   * analysis.run_bycycle: true        -> exercises the US-028 continuous-Raw
+#                                          cycle table + condition assignment +
+#                                          subject/cohort summaries end-to-end
 # Everything else mirrors config.yaml so the smoke run exercises the real chain.
 
 project_settings:
@@ -198,6 +201,26 @@ decoding:
   seed: 20261020
   n_jobs: 1
 
+bycycle:
+  # US-028: cycle-feature settings (see config.yaml for the full key
+  # documentation). Same band/thresholds/features as config.yaml — the smoke
+  # run exercises the real analysis settings end-to-end.
+  f_range: [8.0, 12.0]
+  center_extrema: peak
+  burst_detection_method: cycles
+  burst_detection_kwargs:
+    amp_fraction_threshold: 0.3
+    amp_consistency_threshold: 0.5
+    period_consistency_threshold: 0.5
+    monotonicity_threshold: 0.8
+    min_n_cycles: 3
+  features:
+    - period
+    - volt_amp
+    - band_amp
+    - time_rdsym
+    - time_ptsym
+
 analysis:
   run_erp: true
   run_psd: true
@@ -207,3 +230,4 @@ analysis:
   run_cfc: true
   run_variability: true
   run_decoding: true
+  run_bycycle: true
